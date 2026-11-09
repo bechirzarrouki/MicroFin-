@@ -1,6 +1,6 @@
 # MicroFin+ service setup guide
 
-Each owner creates their own service on `feature/<service>-init` and opens a pull request to `develop`. Do not copy another member's commit or create their service from the infrastructure branch.
+The six service skeletons have been generated centrally to make the Milestone 1 stack start. Each owner must still add their own meaningful commits from their GitHub account on `feature/<service>-<topic>` and open a reviewed pull request to `develop`. Do not change another owner's service without coordination.
 
 ## Spring Initializr settings
 
@@ -35,11 +35,12 @@ The matching datasource, Kafka, Eureka, and port configuration is already in `Ba
 git fetch origin
 git switch develop
 git pull --ff-only origin develop
-git switch -c feature/kyc-service-init
-# Generate in Backend/kyc-service, then add only your own service files.
+git switch -c feature/kyc-model
+# The baseline project already exists in Backend/kyc-service.
+# Add your entity skeletons, configuration refinements, tests, or API contracts.
 git add Backend/kyc-service
-git commit -m "feat(kyc): initialize service"
-git push -u origin feature/kyc-service-init
+git commit -m "feat(kyc): add merchant model"
+git push -u origin feature/kyc-model
 gh pr create --base develop --fill
 ```
 
@@ -47,4 +48,4 @@ Replace `kyc-service` and `kyc` with your assigned service and commit scope. The
 
 ## Docker integration
 
-Add a Dockerfile and a Compose service for your project after your branch is merged. Follow the existing `loan-service` pattern and depend on your database, Kafka, and healthy Eureka. Configure the container hostname and bootstrap addresses through environment variables.
+Dockerfiles and Compose entries are already present for every service. Keep database, Kafka, and Eureka addresses configurable through environment variables as you implement each service. Do not add business logic to the Milestone 1 bootstrap commit.

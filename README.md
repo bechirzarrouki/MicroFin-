@@ -32,28 +32,29 @@ MicroFin+ fournit aux petits commerçants un wallet et un système d'encaissemen
 
 | Service | Port | Statut dans ce dépôt |
 |---|---:|---|
-| `kyc-service` | 8081 | À créer par son propriétaire |
-| `wallet-service` | 8082 | À créer par son propriétaire |
-| `transaction-service` | 8083 | À créer par son propriétaire |
-| `scoring-service` | 8084 | À créer par son propriétaire |
+| `kyc-service` | 8081 | Squelette présent ; contributions du propriétaire attendues |
+| `wallet-service` | 8082 | Squelette présent ; contributions du propriétaire attendues |
+| `transaction-service` | 8083 | Squelette présent ; contributions du propriétaire attendues |
+| `scoring-service` | 8084 | Squelette présent ; contributions du propriétaire attendues |
 | `loan-service` | 8085 | Squelette présent |
-| `fraud-service` | 8086 | À créer par son propriétaire |
-| `notification-service` | 8087 | À créer par l'équipe |
+| `fraud-service` | 8086 | Squelette présent ; contributions du propriétaire attendues |
+| `notification-service` | 8087 | Squelette présent ; contributions de l'équipe attendues |
 
-Le Gateway contient déjà les routes `/api/merchants/**`, `/api/wallets/**`, `/api/transactions/**`, `/api/scores/**`, `/api/loans/**`, `/api/fraud/**` et `/api/notifications/**`. Les routes vers les services absents répondront en erreur jusqu'à leur création.
+Le Gateway contient les routes `/api/merchants/**`, `/api/wallets/**`, `/api/transactions/**`, `/api/scores/**`, `/api/loans/**`, `/api/fraud/**` et `/api/notifications/**`. Les services démarrent, mais les endpoints métier ne sont pas encore implémentés.
 
 ## Structure
 
 ```text
 Backend/
   api-gateway/  eureka-server/  config-server/  config-repo/
-  loan-service/  docker-compose.yml
+  kyc-service/  wallet-service/  transaction-service/  scoring-service/
+  loan-service/  fraud-service/  notification-service/  docker-compose.yml
 Frontend/microfin-front/
 Documentation/Diagrams/  Documentation/Presentation/
 README.md  .gitignore
 ```
 
-Les autres dossiers de service seront ajoutés par leurs propriétaires selon [le guide de création](Documentation/SETUP_GUIDE.md). Les sources PlantUML, le dossier technique et la présentation restent à ajouter dès qu'ils sont disponibles.
+Les squelettes des sept services sont présents. Les propriétaires doivent ajouter leurs propres contributions selon [le guide de création](Documentation/SETUP_GUIDE.md). La [présentation](Documentation/Presentation/MicroFin+%20%E2%80%94%20Soutenance.pptx) est présente ; les sources PlantUML et le dossier technique restent à ajouter.
 
 ## Démarrage
 
@@ -66,7 +67,7 @@ cp .env.example .env
 docker compose up --build -d
 ```
 
-Compose démarre les bases, Kafka et Keycloak, puis Config Server, Eureka, Loan Service et Gateway. Vérifier `http://localhost:8888/loan-service/default`, `http://localhost:8761` et `http://localhost:8080/actuator/health`. Les applications n'exposent pas encore de Swagger UI.
+Compose démarre les bases, Kafka et Keycloak, puis Config Server, Eureka, les sept microservices et Gateway. Vérifier `http://localhost:8888/loan-service/default`, `http://localhost:8761` et `http://localhost:8080/actuator/health`. Les applications n'exposent pas encore de Swagger UI.
 
 Pour le frontend :
 
@@ -80,4 +81,4 @@ Ouvrir `http://localhost:4200`. Le frontend est encore le squelette Angular gén
 
 ## Collaboration
 
-Branches `main` (stable), `develop` (intégration) et `feature/<service>-init`. Chaque propriétaire crée son service depuis son compte GitHub et ouvre une pull request vers `develop`, relue par un autre membre. Voir [le guide](Documentation/SETUP_GUIDE.md) et [les tâches](Documentation/TASKS.md).
+Branches `main` (stable), `develop` (intégration) et `feature/<service>-<topic>`. Chaque propriétaire ajoute ses contributions depuis son compte GitHub et ouvre une pull request vers `develop`, relue par un autre membre. Voir [le guide](Documentation/SETUP_GUIDE.md) et [les tâches](Documentation/TASKS.md).
