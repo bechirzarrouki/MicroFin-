@@ -1,0 +1,27 @@
+# Java / Maven
+target/
+.mvn/wrapper/maven-wrapper.jar
+*.class
+*.log
+
+# Angular / Node
+node_modules/
+dist/
+.angular/
+coverage/
+
+# Local settings and secrets
+.env
+Backend/.env
+.tools/
+scaffold.py
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.project
+.classpath
+.settings/
+.DS_Store
+Thumbs.db
