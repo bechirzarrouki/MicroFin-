@@ -1,0 +1,36 @@
+server:
+  port: 8080
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: kyc
+          uri: lb://kyc-service
+          predicates: [Path=/api/merchants/**]
+        - id: wallet
+          uri: lb://wallet-service
+          predicates: [Path=/api/wallets/**]
+        - id: transaction
+          uri: lb://transaction-service
+          predicates: [Path=/api/transactions/**]
+        - id: scoring
+          uri: lb://scoring-service
+          predicates: [Path=/api/scores/**]
+        - id: loan
+          uri: lb://loan-service
+          predicates: [Path=/api/loans/**]
+        - id: fraud
+          uri: lb://fraud-service
+          predicates: [Path=/api/fraud/**]
+        - id: notification
+          uri: lb://notification-service
+          predicates: [Path=/api/notifications/**]
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
