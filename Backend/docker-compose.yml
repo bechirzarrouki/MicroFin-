@@ -1,3 +1,4 @@
+name: microfin
 services:
   postgres:
     image: postgres:17
