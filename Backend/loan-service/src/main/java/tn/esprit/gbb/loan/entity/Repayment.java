@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 public class Repayment {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @Column(precision = 19, scale = 2)
     private BigDecimal amount;
     private String sourceTransactionRef;
     @Column(unique = true)

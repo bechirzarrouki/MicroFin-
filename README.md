@@ -4,7 +4,7 @@ Projet AWD, ESPRIT 2026–2027, classe 4DAS I4, équipe Great Business Bureau (G
 
 ## Sujet
 
-MicroFin+ fournit aux petits commerçants un wallet et un système d'encaissement, établit un score de crédit alternatif à partir des ventes et prévoit des microcrédits remboursés par un pourcentage de chaque vente. Ce dépôt est au stade **Milestone 1** : structure, configuration et projets démarrables. Aucune logique métier ni endpoint métier n'est encore implémenté.
+MicroFin+ fournit aux petits commerçants un wallet et un système d’encaissement, établit un score de crédit alternatif à partir des ventes et prévoit des microcrédits remboursés par un pourcentage de chaque vente. Le socle Milestone 1 est en place ; le premier lot métier local ajoute le CRUD des produits de prêt et des demandes en attente.
 
 ## Équipe
 
@@ -36,11 +36,15 @@ MicroFin+ fournit aux petits commerçants un wallet et un système d'encaissemen
 | `wallet-service` | 8082 | Squelette présent ; contributions du propriétaire attendues |
 | `transaction-service` | 8083 | Squelette présent ; contributions du propriétaire attendues |
 | `scoring-service` | 8084 | Squelette présent ; contributions du propriétaire attendues |
-| `loan-service` | 8085 | Squelette présent |
+| `loan-service` | 8085 | CRUD des produits et demandes de prêt en attente |
 | `fraud-service` | 8086 | Squelette présent ; contributions du propriétaire attendues |
 | `notification-service` | 8087 | Squelette présent ; contributions de l'équipe attendues |
 
-Le Gateway contient les routes `/api/merchants/**`, `/api/wallets/**`, `/api/transactions/**`, `/api/scores/**`, `/api/loans/**`, `/api/fraud/**` et `/api/notifications/**`. Les services démarrent, mais les endpoints métier ne sont pas encore implémentés.
+Le Gateway contient les routes `/api/merchants/**`, `/api/wallets/**`, `/api/transactions/**`, `/api/scores/**`, `/api/loans/**`, `/api/fraud/**` et `/api/notifications/**`. Le premier lot métier est disponible dans `loan-service` ; les autres endpoints métier restent à implémenter.
+
+## API des prêts
+
+Les endpoints des produits et demandes de prêt sont décrits dans [Loan Service API](Documentation/LOAN_API.md). Les opérations de décision, décaissement et remboursement viendront ensuite.
 
 ## Structure
 
@@ -54,7 +58,7 @@ Documentation/Diagrams/  Documentation/Presentation/
 README.md  .gitignore
 ```
 
-Les squelettes des sept services sont présents. Les propriétaires doivent ajouter leurs propres contributions selon [le guide de création](Documentation/SETUP_GUIDE.md). La [présentation](Documentation/Presentation/MicroFin+%20%E2%80%94%20Soutenance.pptx) est présente ; les sources PlantUML et le dossier technique restent à ajouter.
+Les sept services ont un socle démarrable et `loan-service` contient le premier lot métier. Les propriétaires ajoutent leurs contributions selon [le guide de création](Documentation/SETUP_GUIDE.md). La [présentation](Documentation/Presentation/MicroFin+%20%E2%80%94%20Soutenance.pptx) est présente ; les sources PlantUML et le dossier technique restent à ajouter.
 
 ## Démarrage
 
