@@ -1,32 +1,41 @@
-# Loan Service API (local implementation)
+# Loan Service API
 
-The first business slice covers loan products and pending loan applications. The service runs on port 8085; the same paths are routed through the API Gateway on port 8080. Flyway creates the PostgreSQL tables in `loan_db`, and Hibernate validates the schema at startup.
+Use these paths through the secured API Gateway at `http://localhost:8080` with a staff Keycloak bearer token. Loan data lives in `loan_db`; Flyway creates the schema. Application amounts must be within an active product's range and the wallet must be active and owned by the merchant.
 
 | Resource | Method | Path | Behavior |
 |---|---|---|---|
-| Products | GET | `/api/loans/products` | List products |
-| Products | GET | `/api/loans/products/{id}` | Get one product |
-| Products | POST | `/api/loans/products` | Create a product |
-| Products | PUT | `/api/loans/products/{id}` | Replace product details |
-| Products | DELETE | `/api/loans/products/{id}` | Delete a product with no applications |
-| Applications | GET | `/api/loans` | List applications; optional `merchantId` filter |
-| Applications | GET | `/api/loans/{id}` | Get one application |
-| Applications | POST | `/api/loans` | Create a pending application |
-| Applications | PUT | `/api/loans/{id}` | Revise a pending application |
-| Applications | DELETE | `/api/loans/{id}` | Delete a pending application |
+| Products | GET, POST | `/api/loans/products` | List or create products |
+| Products | GET, PUT, DELETE | `/api/loans/products/{id}` | Read, revise, or delete an unused product |
+| Applications | GET, POST | `/api/loans` | List (optional `merchantId`) or create pending application |
+| Applications | GET, PUT, DELETE | `/api/loans/{id}` | Read, revise, or delete a pending application |
+| Decisions | GET | `/api/loans/{id}/decision` | Read decision |
+| Decisions | PATCH | `/api/loans/{id}/decision` | Analyst approval/rejection |
+| Decisions | POST | `/api/loans/{id}/auto-decision` | Apply score threshold automatically |
+| Disbursement | POST | `/api/loans/{id}/disburse` | Retry an approved disbursement |
+| Repayments | GET, POST | `/api/loans/{id}/repayments` | List or record a repayment |
 
 Create a product:
 
 ```json
-{"code":"MICRO-30","name":"Micro loan","minAmount":100.00,"maxAmount":1000.00,"repaymentRate":0.0800,"active":true}
+{"code":"MICRO-30","name":"Micro loan","minAmount":100.00,"maxAmount":1000.00,"repaymentRate":0.1000,"active":true}
 ```
 
-Create an application using the returned product ID:
+Apply using the returned product ID and an active merchant wallet:
 
 ```json
 {"merchantId":1,"walletId":1,"productId":1,"requestedAmount":300.00,"dueDate":"2027-01-31"}
 ```
 
-The product code is normalized to uppercase and must be unique. Amounts must be within the active product's range. An application starts in `PENDING`; its repayment rate is copied from the product so later product edits do not change that application. A product with applications cannot be deleted. Only pending applications can be revised or deleted, and their merchant cannot be changed. Invalid input returns HTTP 400; missing records return 404; state or uniqueness conflicts return 409.
+Approve a pending application with `PATCH /api/loans/1/decision`:
 
-This slice does not yet verify merchant and wallet IDs with their owning services. Scoring, approval, disbursement, repayments, authorization, and frontend screens remain to be implemented. The schema includes the existing `Repayment` and `LoanDecision` model tables, but this slice exposes no mutation endpoints for them.
+```json
+{"decidedBy":"demo-analyst","decision":"MANUAL_APPROVED","comment":"Eligible"}
+```
+
+Approval requires a nonpartial score and sufficient `maxEligibleAmount`. A successful approval credits the wallet and moves the loan to `DISBURSED`. If the wallet is temporarily unavailable, the loan stays `APPROVED`; retry `/disburse`. `AUTO_APPROVED` requires a score of at least 600 as well. Each later completed sale triggers an automatic repayment using the product rate copied onto the loan when it was created. Manual repayment:
+
+```json
+{"amount":20.00,"idempotencyKey":"repayment-unique-001"}
+```
+
+Financial history is retained. Only pending applications can be edited or deleted. Product deletion is blocked while applications reference it. Invalid input returns 400, missing resources 404, state or uniqueness conflicts 409, and credit eligibility failures 422.

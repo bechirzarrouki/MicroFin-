@@ -1,0 +1,41 @@
+{
+  "realm": "microfin",
+  "enabled": true,
+  "displayName": "MicroFin+ local demo",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "roles": { "realm": [
+    { "name": "ADMIN" }, { "name": "ANALYST" }, { "name": "MERCHANT" }
+  ] },
+  "clients": [
+    {
+      "clientId": "microfin-web",
+      "name": "MicroFin+ Angular",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:4200/*", "http://127.0.0.1:4200/*"],
+      "webOrigins": ["http://localhost:4200", "http://127.0.0.1:4200"],
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    },
+    {
+      "clientId": "microfin-test",
+      "name": "Local integration tests only",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true
+    }
+  ],
+  "users": [
+    { "username": "demo-admin", "enabled": true, "emailVerified": true,
+      "email": "demo-admin@microfin.local", "firstName": "Demo", "lastName": "Administrator",
+      "requiredActions": [],
+      "realmRoles": ["ADMIN"], "credentials": [{ "type": "password", "value": "Demo123!", "temporary": false }] },
+    { "username": "demo-analyst", "enabled": true, "emailVerified": true,
+      "email": "demo-analyst@microfin.local", "firstName": "Demo", "lastName": "Analyst",
+      "requiredActions": [],
+      "realmRoles": ["ANALYST"], "credentials": [{ "type": "password", "value": "Demo123!", "temporary": false }] }
+  ]
+}

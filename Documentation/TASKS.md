@@ -1,17 +1,16 @@
-# MicroFin+ Milestone 1 tasks
+# MicroFin+ follow-up tasks
 
-GitHub Projects cannot be created with the current CLI token because it lacks `read:project`; use this list until project access is granted.
+Core services, dashboard, Docker stack, and integration flow are implemented. The following work would be needed for a production deployment or a broader course demonstration:
 
-| Issue | Owner | Status |
+| Priority | Task | Current state |
 |---|---|---|
-| Add KYC model and owner commits | Med Dhia Eddine HOURI | To do |
-| Add Wallet model and owner commits | Elyes MILADI | To do |
-| Add Transactions model and owner commits | Nermine MISSAOUI | To do |
-| Add Scoring model and owner commits | Mohamed Amine TRABELSI | To do |
-| Initialize `loan-service` | Bechir ZARROUKI | Done |
-| Add Fraud model and owner commits | Ayoub ZID | To do |
-| Add Notification model and shared contributions | Whole team | To do |
-| Set up Config Server, Eureka, Gateway, Docker Compose | Bechir ZARROUKI | Done |
-| Add technical document and PlantUML sources | Whole team | To do |
-| Review architecture and setup documentation | Whole team | To do |
-| Initialize Angular frontend | Whole team | Done |
+| High | Transactional outbox and reconciliation for wallet/payment/loan events | Kafka producers send after DB commit; no durable outbox |
+| High | Replace demo secrets and restrict Keycloak test client | Local demo credentials are imported by default |
+| Medium | Secure file upload and storage for KYC evidence | Document metadata only |
+| Medium | Merchant self-service and per-merchant authorization | Staff dashboard only |
+| Medium | Email sender, retry and dead-letter handling | Real-time and REST notifications work; email preference is stored only |
+| Medium | Additional Kafka producers for KYC, Wallet, Scoring, Fraud | Transaction and Loan publish; reserved topics are consumed by Notification |
+| Medium | Monitoring, backup, and deployment manifests | Local Compose stack only |
+| Low | More dashboard maintenance screens | Core workflows are available; several CRUD endpoints are API-only |
+
+For the university submission, each service owner should review their assigned code and contribute identifiable work from their own account if individual contribution evidence is required. The repository should be pushed only when the team explicitly decides to publish this local work.

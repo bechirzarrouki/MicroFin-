@@ -1,11 +1,21 @@
-# Milestone 1 verification — 9 November 2026
+# Local verification — 29 November 2026
 
-- `mvn -q package` passed for Config Server, Eureka Server, API Gateway, and all seven business service skeletons with a Java 21 compilation target. The local build host used JDK 25 because JDK 21 is not installed there; Docker images build and run with Java 21.
-- `npm run build` passed for the generated Angular 20 frontend.
-- `docker compose --env-file .env.example config --quiet` passed in WSL Ubuntu.
-- `docker compose --env-file .env.example up --build -d` started all fifteen containers. Config Server, Eureka Server, Gateway, all seven business services, PostgreSQL, MySQL, MongoDB, Kafka, and Keycloak reported healthy.
-- All ten Spring Actuator health endpoints on ports 8888, 8761, and 8080–8087 returned HTTP 200.
-- Config Server served `loan-service.yml`; Eureka listed `API-GATEWAY` and all seven business services.
-- PostgreSQL contains `kyc_db`, `wallet_db`, and `loan_db`. MongoDB contains `scoring_db`, `fraud_db`, and `notification_db`. MySQL contains `transaction_db`.
+The complete Compose stack was built and run on Docker Desktop with the Linux engine. All 16 containers reported healthy: three databases, Kafka, Keycloak, Config Server, Eureka, API Gateway, seven business services, and Angular/Nginx. The frontend was available at `http://localhost:4200`; its API and WebSocket proxy paths reached the appropriate services. Business services have no host-published HTTP ports.
 
-The presentation is in `Documentation/Presentation`. The technical document and PlantUML source files remain to be added. The six teammate-owned service skeletons were generated centrally; their owners still need to contribute their own meaningful commits before grading.
+## Commands and results
+
+| Check | Result |
+|---|---|
+| `docker compose --env-file .env.example config --quiet` | Passed |
+| Docker image builds for modified services and frontend | Passed; Java 21 build stages |
+| `npm run build` | Passed |
+| `npm test -- --watch=false --browsers=ChromeHeadless` | 2 dashboard component tests passed |
+| `.tools/python/python.exe tests/e2e_smoke.py` | Passed, latest run: merchant 8, wallet 8, loan 6, two payments, 20.00 TND automatic repayment, six notifications |
+| `node tests/websocket_smoke.mjs` | Authenticated notification delivered; anonymous STOMP rejected |
+| `git diff --check` | Passed |
+
+The end-to-end test verifies unauthorized Gateway rejection (401), analyst blacklist rejection (403), duplicate merchant rejection, required KYC documents and retention after approval, wallet creation only after verification, cross-merchant wallet isolation, insufficient funds, fraud review/approval and blacklist blocking, payment idempotency, Kafka score updates, net scoring after refunds, credit eligibility, disbursement, automatic repayment, refund balance, and notification creation. It creates unique demo audit records on each run.
+
+The browser dashboard was visually checked after login with `demo-admin`; merchant selection, wallet/payment/loan panels, notifications, and marking a notification read worked without console errors. The subsequent document metadata and refund controls were checked by Angular compile and component tests, plus their API paths through the end-to-end test. Those two controls were not manually clicked in the browser after the final rebuild.
+
+The stack is suitable as a local teaching demo. Reliability and deployment limits are listed in [TECHNICAL.md](TECHNICAL.md).
