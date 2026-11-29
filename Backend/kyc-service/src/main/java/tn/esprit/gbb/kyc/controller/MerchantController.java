@@ -11,8 +11,12 @@ import org.springframework.http.*;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.core.io.Resource;
+import java.nio.charset.StandardCharsets;
 import tn.esprit.gbb.kyc.entity.*;
 import tn.esprit.gbb.kyc.repository.*;
+import tn.esprit.gbb.kyc.service.DocumentStorageService;
 
 @RestController
 @RequestMapping("/api/merchants")
@@ -31,11 +35,17 @@ public class MerchantController {
     private final MerchantRepository merchants;
     private final KycDocumentRepository documents;
     private final KycReviewRepository reviews;
+    private final DocumentStorageService storage;
     public MerchantController(MerchantRepository merchants, KycDocumentRepository documents,
-                              KycReviewRepository reviews) {
+                              KycReviewRepository reviews, DocumentStorageService storage) {
         this.merchants = merchants; this.documents = documents; this.reviews = reviews;
+        this.storage = storage;
     }
     @GetMapping public List<Merchant> list() { return merchants.findAll(); }
+    @GetMapping("/user/{userId}") public Merchant byUser(@PathVariable String userId) {
+        return merchants.findByKeycloakUserId(userId).orElseThrow(
+            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Merchant account is not linked"));
+    }
     @GetMapping("/{id}") public Merchant get(@PathVariable Long id) { return require(id); }
     @GetMapping("/{id}/status") public StatusResponse status(@PathVariable Long id) {
         return new StatusResponse(id, require(id).status);
@@ -66,6 +76,7 @@ public class MerchantController {
         Merchant merchant = require(id);
         if (merchant.status == Merchant.Status.VERIFIED)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Verified merchant cannot be deleted");
+        documents.findByMerchantIdOrderByUploadedAtDesc(id).forEach(storage::remove);
         documents.deleteByMerchantId(id); reviews.deleteByMerchantId(id); merchants.delete(merchant);
         return ResponseEntity.noContent().build();
     }
@@ -78,6 +89,26 @@ public class MerchantController {
     @GetMapping("/{id}/documents") public List<KycDocument> listDocuments(@PathVariable Long id) {
         require(id); return documents.findByMerchantIdOrderByUploadedAtDesc(id);
     }
+    @PostMapping(value = "/{id}/documents/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Transactional public ResponseEntity<KycDocument> uploadDocument(@PathVariable Long id,
+            @RequestParam KycDocument.Type type, @RequestPart("file") MultipartFile file) {
+        require(id);
+        String path = storage.store(file);
+        KycDocument saved = documents.save(new KycDocument(id, type,
+            DocumentStorageService.safeName(file.getOriginalFilename()), path));
+        return ResponseEntity.created(URI.create("/api/merchants/" + id + "/documents/" + saved.id)).body(saved);
+    }
+    @GetMapping("/{id}/documents/{documentId}/download") public ResponseEntity<Resource> downloadDocument(
+            @PathVariable Long id, @PathVariable Long documentId) {
+        require(id);
+        KycDocument document = documents.findById(documentId).orElseThrow(
+            () -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!document.merchantId.equals(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                .filename(document.fileName, StandardCharsets.UTF_8).build().toString())
+            .contentType(MediaType.APPLICATION_OCTET_STREAM).body(storage.read(document));
+    }
     @DeleteMapping("/{id}/documents/{documentId}") @Transactional public ResponseEntity<Void> deleteDocument(
             @PathVariable Long id, @PathVariable Long documentId) {
         if (require(id).status == Merchant.Status.VERIFIED)
@@ -85,7 +116,7 @@ public class MerchantController {
         KycDocument document = documents.findById(documentId).orElseThrow(
             () -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (!document.merchantId.equals(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        documents.delete(document); return ResponseEntity.noContent().build();
+        documents.delete(document); storage.remove(document); return ResponseEntity.noContent().build();
     }
     @PatchMapping("/{id}/review") @Transactional public Merchant review(@PathVariable Long id,
             @Valid @RequestBody ReviewRequest request) {
@@ -114,7 +145,9 @@ public class MerchantController {
         String nationalId = request.nationalId().trim().toUpperCase(Locale.ROOT);
         String email = request.email().trim().toLowerCase(Locale.ROOT);
         if (merchants.findByNationalId(nationalId).filter(m -> !m.id.equals(currentId)).isPresent()
-            || merchants.findByEmail(email).filter(m -> !m.id.equals(currentId)).isPresent())
+            || merchants.findByEmail(email).filter(m -> !m.id.equals(currentId)).isPresent()
+            || request.keycloakUserId() != null && merchants.findByKeycloakUserId(request.keycloakUserId())
+                .filter(m -> !m.id.equals(currentId)).isPresent())
             throw new ResponseStatusException(HttpStatus.CONFLICT, "National ID or email already exists");
     }
 }

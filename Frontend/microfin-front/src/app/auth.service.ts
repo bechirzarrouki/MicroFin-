@@ -14,6 +14,14 @@ export class AuthService {
     await this.client.init({ onLoad: 'login-required', pkceMethod: 'S256', checkLoginIframe: false });
   }
   get username(): string { return this.client.tokenParsed?.['preferred_username'] as string || 'User'; }
+  get roles(): string[] {
+    const access = this.client.tokenParsed?.['realm_access'] as { roles?: string[] } | undefined;
+    return access?.roles ?? [];
+  }
+  get isAdmin(): boolean { return this.roles.includes('ADMIN'); }
+  get isAnalyst(): boolean { return this.roles.includes('ANALYST'); }
+  get isMerchant(): boolean { return this.roles.includes('MERCHANT') && !this.isAdmin && !this.isAnalyst; }
+  get isStaff(): boolean { return this.isAdmin || this.isAnalyst; }
   async token(): Promise<string> {
     await this.client.updateToken(30);
     return this.client.token || '';

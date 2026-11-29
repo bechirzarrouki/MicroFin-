@@ -36,6 +36,10 @@
     { "username": "demo-analyst", "enabled": true, "emailVerified": true,
       "email": "demo-analyst@microfin.local", "firstName": "Demo", "lastName": "Analyst",
       "requiredActions": [],
-      "realmRoles": ["ANALYST"], "credentials": [{ "type": "password", "value": "Demo123!", "temporary": false }] }
+      "realmRoles": ["ANALYST"], "credentials": [{ "type": "password", "value": "Demo123!", "temporary": false }] },
+    { "username": "demo-merchant", "enabled": true, "emailVerified": true,
+      "email": "demo-merchant@microfin.local", "firstName": "Demo", "lastName": "Merchant",
+      "requiredActions": [],
+      "realmRoles": ["MERCHANT"], "credentials": [{ "type": "password", "value": "Demo123!", "temporary": false }] }
   ]
 }

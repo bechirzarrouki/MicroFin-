@@ -10,7 +10,8 @@ describe('Staff dashboard', () => {
       imports: [App],
       providers: [
         { provide: HttpClient, useValue: { get: () => of([]) } },
-        { provide: AuthService, useValue: { username: 'tester', logout: () => {}, token: async () => 'test' } }
+        { provide: AuthService, useValue: { username: 'tester', isStaff: true, isMerchant: false,
+            isAdmin: true, logout: () => {}, token: async () => 'test' } }
       ]
     }).compileComponents();
     spyOn(App.prototype as any, 'connectRealtime').and.stub();

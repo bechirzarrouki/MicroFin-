@@ -23,14 +23,15 @@ def login(username="demo-admin"):
         "grant_type": "password", "client_id": "microfin-test", "username": username,
         "password": os.environ.get("MICROFIN_DEMO_PASSWORD", "Demo123!")
     }).encode()
-    url = os.environ.get("MICROFIN_KEYCLOAK", "http://localhost:8180")
+    url = os.environ.get("MICROFIN_KEYCLOAK", "http://127.0.0.1:8180")
     request = urllib.request.Request(url + "/realms/microfin/protocol/openid-connect/token",
-                                     form, headers={"Content-Type": "application/x-www-form-urlencoded"})
+                                     form, headers={"Content-Type": "application/x-www-form-urlencoded",
+                                                    "Host": "localhost:8180"})
     with OPENER.open(request, timeout=20) as response:
         TOKEN = json.load(response)["access_token"]
 
 
-def call(method, path, data=None, expected=200, authenticated=True):
+def call(method, path, data=None, expected=200, authenticated=True, retry=True):
     body = None if data is None else json.dumps(data).encode("utf-8")
     headers = {"Content-Type": "application/json"}
     if authenticated: headers["Authorization"] = "Bearer " + TOKEN
@@ -40,6 +41,9 @@ def call(method, path, data=None, expected=200, authenticated=True):
             status, raw = response.status, response.read()
     except urllib.error.HTTPError as error:
         status, raw = error.code, error.read()
+    if status == 401 and authenticated and retry and expected != 401:
+        login()
+        return call(method, path, data, expected, authenticated, retry=False)
     payload = json.loads(raw) if raw else None
     assert status == expected, f"{method} {path}: expected {expected}, got {status}: {payload}"
     return payload

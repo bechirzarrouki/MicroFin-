@@ -1,6 +1,10 @@
 server:
   port: 8081
 spring:
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/kyc_db
     username: ${POSTGRES_USER:microfin}
@@ -20,3 +24,6 @@ management:
     web:
       exposure:
         include: health,info
+microfin:
+  kyc:
+    upload-dir: ${KYC_UPLOAD_DIR:/data/kyc-uploads}

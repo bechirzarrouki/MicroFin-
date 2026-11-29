@@ -6,8 +6,8 @@ Core services, dashboard, Docker stack, and integration flow are implemented. Th
 |---|---|---|
 | High | Transactional outbox and reconciliation for wallet/payment/loan events | Kafka producers send after DB commit; no durable outbox |
 | High | Replace demo secrets and restrict Keycloak test client | Local demo credentials are imported by default |
-| Medium | Secure file upload and storage for KYC evidence | Document metadata only |
-| Medium | Merchant self-service and per-merchant authorization | Staff dashboard only |
+| Medium | Production KYC object storage, scanning and retention | Local persistent upload volume works |
+| Medium | Keycloak account creation and role assignment in product UI | Local bootstrap script and merchant self-registration of business profiles work |
 | Medium | Email sender, retry and dead-letter handling | Real-time and REST notifications work; email preference is stored only |
 | Medium | Additional Kafka producers for KYC, Wallet, Scoring, Fraud | Transaction and Loan publish; reserved topics are consumed by Notification |
 | Medium | Monitoring, backup, and deployment manifests | Local Compose stack only |

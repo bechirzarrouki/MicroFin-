@@ -38,7 +38,7 @@ Each service owns its data and schema. KYC, Wallet, and Loan use separate Postgr
 
 ## Business flows
 
-1. Staff register a merchant and add KYC document **metadata**. Approval requires both national ID and trade register metadata. A reviewer approves or rejects the merchant. Only verified merchants can open a wallet.
+1. Staff register a merchant, and staff or the linked merchant upload KYC evidence. Approval requires both national ID and trade register records. A reviewer approves or rejects the merchant. Only verified merchants can open a wallet. Uploads are stored in a persistent Docker volume with authenticated download routes; the earlier metadata API remains for test fixtures.
 2. A payment has a unique reference, a merchant, an owned active wallet, amount, and channel. Transaction calls Fraud through Feign. Blacklist rules block a payment; unusual amount or velocity sends it to manual review. Allowed payments credit the wallet with an idempotency key and are stored in MySQL.
 3. Transaction publishes `TransactionCompleted` and `TransactionRefunded` Kafka messages after database commit. Scoring consumes these events and recalculates net revenue, count, score, eligibility, and score history from Transaction's 30-day sales summary. Loan consumes completed sales; if a loan is active, it debits the wallet by the loan's configured repayment rate. Notification consumes domain events, persists a notification, and sends it to `/topic/notifications/{merchantId}` by STOMP.
 4. A loan application references an active wallet owned by the merchant and an active product. Approval checks a complete score and eligible amount, then credits the wallet. An unavailable wallet leaves the loan approved for idempotent disbursement retry. Repayments have idempotency keys and financial history is retained.
@@ -62,7 +62,7 @@ All paths below are prefixed `/api` and go through the Gateway. Full field and s
 
 ## Security
 
-Keycloak realm `microfin` contains `ADMIN`, `ANALYST`, and a reserved `MERCHANT` role. The Angular staff app uses the public `microfin-web` client with authorization code and PKCE. Gateway validates JWT signature and issuer, maps realm roles, and admits only ADMIN or ANALYST to `/api/**`; blacklist mutation requires ADMIN. The `MERCHANT` role has no self-service API yet. WebSocket STOMP CONNECT and SUBSCRIBE require a valid staff JWT, and subscriptions are restricted to notification topics. Service-to-service calls currently rely on the private Compose network, not mutual TLS or service credentials. Demo users and passwords in the realm import must be replaced before any shared deployment.
+Keycloak realm `microfin` contains `ADMIN`, `ANALYST`, and `MERCHANT`. The Angular app uses the public `microfin-web` client with authorization code and PKCE. Gateway validates JWT signature and issuer, maps realm roles, and applies the [RBAC matrix](RBAC.md). Merchant `/api/me/**` calls derive ownership from the token subject and a unique KYC `keycloakUserId` link; callers cannot choose the merchant or wallet ID for payments and loan applications. WebSocket STOMP CONNECT and SUBSCRIBE require a valid role JWT, merchant subscriptions are limited to their own topic, and client SEND frames are blocked. Service-to-service calls currently rely on the private Compose network, not mutual TLS or service credentials. Demo users and passwords in the realm import must be replaced before any shared deployment.
 
 ## Validation
 
@@ -70,11 +70,11 @@ Keycloak realm `microfin` contains `ADMIN`, `ANALYST`, and a reserved `MERCHANT`
 
 ## Current limits
 
-- KYC documents store metadata and a storage path; file upload and secure object storage are absent.
+- KYC files are stored in a local Docker volume; remote object storage, malware scanning and a production retention policy are absent.
 - Email preference is stored, but there is no email sender. Live WebSocket and REST notification history work.
 - There is no transactional outbox, dead-letter workflow, or financial reconciliation job. Cross-service wallet operations are idempotent, but a service crash can still need manual reconciliation.
 - The scoring formula and fraud rules are illustrative. They are not trained or validated credit models.
-- The Angular dashboard supports onboarding, document metadata, wallets, payments/refunds, loans, risk review, and notifications; several maintenance endpoints remain API-only.
-- There is no merchant self-service, deployment configuration, or production secret management.
+- The Angular dashboard supports staff review and merchant self-service; several maintenance endpoints remain API-only.
+- A signed-in MERCHANT can create a business profile in the portal. Keycloak identity creation and role assignment still require an administrator. Deployment configuration and production secret management are absent.
 
 The architectural images in `Documentation/Diagrams` can be included in the report and presentation directly. PlantUML sources are optional for the current repository; the editable Mermaid diagram above documents the deployed architecture.

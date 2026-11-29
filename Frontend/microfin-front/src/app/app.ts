@@ -5,12 +5,13 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from './auth.service';
 import { Client, StompSubscription } from '@stomp/stompjs';
+import { MerchantPortal } from './merchant-portal';
 
 @Component({
   selector: 'app-root',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, MerchantPortal],
   templateUrl: './app.html',
-  styleUrl: './app.css'
+  styleUrls: ['./app.css', './staff-workflow.css']
 })
 export class App implements OnInit, OnDestroy {
   private http = inject(HttpClient);
@@ -30,14 +31,15 @@ export class App implements OnInit, OnDestroy {
   merchant = { firstName: '', lastName: '', nationalId: '', email: '', phone: '', businessName: '', sector: 'RETAIL', address: '' };
   product = { code: 'MICRO-10', name: 'Micro loan', minAmount: 100, maxAmount: 5000, repaymentRate: 0.1, active: true };
   payment = { amount: 100, channel: 'MOBILE', customerPhone: '' };
-  document = { type: 'NATIONAL_ID', fileName: '', storagePath: '' };
+  document = { type: 'NATIONAL_ID' };
+  selectedFile?: File;
   refundRef: string | null = null;
   refundAmount = 10;
   refundReason = '';
   loanAmount = 300;
   repaymentAmount = 10;
 
-  ngOnInit() { void this.refresh().then(() => this.connectRealtime()); }
+  ngOnInit() { if (this.auth.isStaff) void this.refresh().then(() => this.connectRealtime()); }
   ngOnDestroy() { void this.stomp?.deactivate(); }
   selectMerchant(id: number) { this.merchantId = id; void this.refresh(); void this.subscribeNotifications(); }
   private connectRealtime() {
@@ -62,6 +64,10 @@ export class App implements OnInit, OnDestroy {
   get payments(): any[] { return this.data['payments'].filter(p => p.merchantId === this.merchantId); }
   get loans(): any[] { return this.data['loans'].filter(l => l.merchantId === this.merchantId); }
   get notifications(): any[] { return this.data['notifications'].filter(n => n.recipientId === this.merchantId); }
+  get pendingMerchants(): any[] { return this.data['merchants'].filter(m => m.status === 'PENDING_VERIFICATION'); }
+  get pendingPayments(): any[] { return this.data['payments'].filter(p => p.status === 'PENDING_REVIEW'); }
+  get pendingLoans(): any[] { return this.data['loans'].filter(l => l.status === 'PENDING'); }
+  get openAlerts(): any[] { return this.data['alerts'].filter(a => a.status === 'OPEN'); }
   async refresh() {
     const urls: Record<string, string> = { merchants: '/api/merchants', wallets: '/api/wallets',
       payments: '/api/transactions', products: '/api/loans/products', loans: '/api/loans',
@@ -95,8 +101,20 @@ export class App implements OnInit, OnDestroy {
   review(approved: boolean) { if (!this.merchantId) return; void this.run('KYC decision saved.', () =>
     firstValueFrom(this.http.patch(`/api/merchants/${this.merchantId}/review`, {
       reviewerId: 'demo-analyst', decision: approved ? 'APPROVED' : 'REJECTED', comment: 'Dashboard review' }))); }
-  addDocument() { if (!this.merchantId) return; void this.run('Document metadata saved.', () =>
-    firstValueFrom(this.http.post(`/api/merchants/${this.merchantId}/documents`, this.document))); }
+  selectFile(event: Event) { this.selectedFile = (event.target as HTMLInputElement).files?.[0]; }
+  addDocument() { if (!this.merchantId || !this.selectedFile) return;
+    const body = new FormData(); body.append('type', this.document.type); body.append('file', this.selectedFile);
+    void this.run('KYC document uploaded.', () =>
+      firstValueFrom(this.http.post(`/api/merchants/${this.merchantId}/documents/upload`, body))); }
+  async downloadDocument(id: number, fileName: string) {
+    if (!this.merchantId) return;
+    try {
+      const blob = await firstValueFrom(this.http.get(`/api/merchants/${this.merchantId}/documents/${id}/download`,
+        { responseType: 'blob' }));
+      const url = URL.createObjectURL(blob); const link = document.createElement('a');
+      link.href = url; link.download = fileName; link.click(); URL.revokeObjectURL(url);
+    } catch (e) { this.error = (e as HttpErrorResponse).message; }
+  }
   createWallet() { if (!this.merchantId) return; void this.run('Wallet opened.', () =>
     firstValueFrom(this.http.post('/api/wallets', { merchantId: this.merchantId }))); }
   freeze(status: string) { if (!this.wallet) return; void this.run('Wallet status updated.', () =>
