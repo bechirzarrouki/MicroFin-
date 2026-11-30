@@ -4,6 +4,7 @@ spring:
   data:
     mongodb:
       uri: mongodb://${MONGO_USER:microfin}:${MONGO_PASSWORD}@${MONGO_HOST:localhost}:27017/fraud_db?authSource=admin
+      auto-index-creation: true
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
 eureka:

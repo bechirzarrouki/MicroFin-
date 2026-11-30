@@ -1,9 +1,8 @@
 package tn.esprit.gbb.loan.entity;
 
 import jakarta.persistence.*;
-import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 @Entity
 public class LoanDecision {
@@ -18,4 +17,13 @@ public class LoanDecision {
     @JoinColumn(name = "loan_id", unique = true)
     private Loan loan;
     protected LoanDecision() { }
+    public LoanDecision(Loan loan, String decidedBy, DecisionType decision, String comment) {
+        this.loan = loan; this.decidedBy = decidedBy; this.decision = decision;
+        this.comment = comment; this.decidedAt = LocalDateTime.now(ZoneOffset.UTC);
+    }
+    public Long getId() { return id; }
+    public String getDecidedBy() { return decidedBy; }
+    public DecisionType getDecision() { return decision; }
+    public String getComment() { return comment; }
+    public LocalDateTime getDecidedAt() { return decidedAt; }
 }

@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./postgres-init:/docker-entrypoint-initdb.d:ro
@@ -21,7 +21,7 @@ services:
       MYSQL_USER: ${MYSQL_USER:?Set MYSQL_USER}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
-    ports: ["3306:3306"]
+    ports: ["127.0.0.1:3306:3306"]
     volumes: ["mysql_data:/var/lib/mysql"]
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD"]
@@ -33,7 +33,7 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:?Set MONGO_USER}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?Set MONGO_PASSWORD}
-    ports: ["27017:27017"]
+    ports: ["127.0.0.1:27017:27017"]
     volumes:
       - mongo_data:/data/db
       - ./mongo-init:/docker-entrypoint-initdb.d:ro
@@ -54,7 +54,7 @@ services:
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-    ports: ["9092:9092"]
+    ports: ["127.0.0.1:9092:9092"]
     volumes: ["kafka_data:/var/lib/kafka/data"]
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:29092 --list >/dev/null 2>&1"]
@@ -63,12 +63,13 @@ services:
       retries: 12
   keycloak:
     image: quay.io/keycloak/keycloak:26.0.0
-    command: start-dev --health-enabled=true
+    command: start-dev --health-enabled=true --import-realm
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:?Set KEYCLOAK_ADMIN}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD}
       KC_HTTP_PORT: 8180
-    ports: ["8180:8180"]
+    ports: ["127.0.0.1:8180:8180"]
+    volumes: ["./keycloak:/opt/keycloak/data/import:ro"]
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9000'"]
       interval: 10s
@@ -78,7 +79,7 @@ services:
     build: ./config-server
     environment:
       CONFIG_REPO_PATH: file:/config-repo
-    ports: ["8888:8888"]
+    ports: ["127.0.0.1:8888:8888"]
     volumes: ["./config-repo:/config-repo:ro"]
     depends_on:
       postgres: {condition: service_healthy}
@@ -96,7 +97,7 @@ services:
     environment:
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_HOST: eureka-server
-    ports: ["8761:8761"]
+    ports: ["127.0.0.1:8761:8761"]
     depends_on:
       config-server: {condition: service_healthy}
     healthcheck:
@@ -113,7 +114,6 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-    ports: ["8085:8085"]
     depends_on:
       postgres: {condition: service_healthy}
       kafka: {condition: service_healthy}
@@ -123,21 +123,147 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+  kyc-service:
+    build: ./kyc-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      KYC_UPLOAD_DIR: /data/kyc-uploads
+    volumes: ["kyc_uploads:/data/kyc-uploads"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      kafka: {condition: service_healthy}
+      eureka-server: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/actuator/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  wallet-service:
+    build: ./wallet-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    depends_on:
+      postgres: {condition: service_healthy}
+      kafka: {condition: service_healthy}
+      eureka-server: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8082/actuator/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  transaction-service:
+    build: ./transaction-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      MYSQL_HOST: mysql
+      MYSQL_USER: ${MYSQL_USER:?Set MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    depends_on:
+      mysql: {condition: service_healthy}
+      kafka: {condition: service_healthy}
+      eureka-server: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8083/actuator/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  scoring-service:
+    build: ./scoring-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      MONGO_HOST: mongo
+      MONGO_USER: ${MONGO_USER:?Set MONGO_USER}
+      MONGO_PASSWORD: ${MONGO_PASSWORD:?Set MONGO_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    depends_on:
+      mongo: {condition: service_healthy}
+      kafka: {condition: service_healthy}
+      eureka-server: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8084/actuator/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  fraud-service:
+    build: ./fraud-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      MONGO_HOST: mongo
+      MONGO_USER: ${MONGO_USER:?Set MONGO_USER}
+      MONGO_PASSWORD: ${MONGO_PASSWORD:?Set MONGO_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    depends_on:
+      mongo: {condition: service_healthy}
+      kafka: {condition: service_healthy}
+      eureka-server: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8086/actuator/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  notification-service:
+    build: ./notification-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      MONGO_HOST: mongo
+      MONGO_USER: ${MONGO_USER:?Set MONGO_USER}
+      MONGO_PASSWORD: ${MONGO_PASSWORD:?Set MONGO_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    depends_on:
+      mongo: {condition: service_healthy}
+      kafka: {condition: service_healthy}
+      eureka-server: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8087/actuator/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
   api-gateway:
     build: ./api-gateway
     environment:
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_URL: http://eureka-server:8761/eureka/
-    ports: ["8080:8080"]
+      KEYCLOAK_ISSUER: http://localhost:8180/realms/microfin
+      KEYCLOAK_JWKS: http://keycloak:8180/realms/microfin/protocol/openid-connect/certs
+    ports: ["127.0.0.1:8080:8080"]
     depends_on:
+      kyc-service: {condition: service_healthy}
+      wallet-service: {condition: service_healthy}
+      transaction-service: {condition: service_healthy}
+      scoring-service: {condition: service_healthy}
       loan-service: {condition: service_healthy}
+      fraud-service: {condition: service_healthy}
+      notification-service: {condition: service_healthy}
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health >/dev/null"]
       interval: 10s
       timeout: 5s
       retries: 12
+
+  frontend:
+    build: ../Frontend/microfin-front
+    ports: ["127.0.0.1:4200:80"]
+    depends_on:
+      api-gateway: {condition: service_healthy}
+      notification-service: {condition: service_healthy}
 volumes:
   postgres_data:
   mysql_data:
   mongo_data:
   kafka_data:
+  kyc_uploads:

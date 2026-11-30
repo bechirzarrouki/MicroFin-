@@ -1,13 +1,18 @@
 server:
   port: 8081
 spring:
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/kyc_db
     username: ${POSTGRES_USER:microfin}
     password: ${POSTGRES_PASSWORD}
   jpa:
+    open-in-view: false
     hibernate:
-      ddl-auto: none
+      ddl-auto: validate
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
 eureka:
@@ -19,3 +24,6 @@ management:
     web:
       exposure:
         include: health,info
+microfin:
+  kyc:
+    upload-dir: ${KYC_UPLOAD_DIR:/data/kyc-uploads}

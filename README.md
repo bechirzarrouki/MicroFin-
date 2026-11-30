@@ -1,83 +1,63 @@
-# MicroFin+ — Plateforme de microcrédit pour petits commerçants
+# MicroFin+ — microcredit for small merchants
 
-Projet AWD, ESPRIT 2026–2027, classe 4DAS I4, équipe Great Business Bureau (GBB). Enseignant : M. Abdessalem GHODBANI.
-
-## Sujet
-
-MicroFin+ fournit aux petits commerçants un wallet et un système d'encaissement, établit un score de crédit alternatif à partir des ventes et prévoit des microcrédits remboursés par un pourcentage de chaque vente. Ce dépôt est au stade **Milestone 1** : structure, configuration et projets démarrables. Aucune logique métier ni endpoint métier n'est encore implémenté.
-
-## Équipe
-
-| Membre | Service |
-|---|---|
-| Med Dhia Eddine HOURI | `kyc-service` |
-| Elyes MILADI | `wallet-service` |
-| Nermine MISSAOUI | `transaction-service` |
-| Mohamed Amine TRABELSI | `scoring-service` |
-| Bechir ZARROUKI | `loan-service` |
-| Ayoub ZID | `fraud-service` |
-| Toute l'équipe | `notification-service` |
-
-## Architecture
+University AWD project, ESPRIT 2026–2027, class 4DAS I4, Great Business Bureau (GBB). MicroFin+ verifies merchants, records sales in wallets, calculates an alternative credit score, grants microloans, and repays loans from a share of later sales.
 
 ![Architecture](Documentation/Diagrams/architecture.png)
 
-- Frontend : Angular 20.
-- API Gateway : port 8080.
-- Eureka Server : port 8761.
-- Spring Cloud Config Server : port 8888, configuration native dans `Backend/config-repo`.
-- Keycloak : port 8180.
-- Communication prévue : REST/OpenFeign, Resilience4j, Kafka, WebSocket.
-- Bases séparées : PostgreSQL (`kyc_db`, `wallet_db`, `loan_db`), MySQL (`transaction_db`), MongoDB (`scoring_db`, `fraud_db`, `notification_db`).
+## Run the local demo
 
-| Service | Port | Statut dans ce dépôt |
-|---|---:|---|
-| `kyc-service` | 8081 | À créer par son propriétaire |
-| `wallet-service` | 8082 | À créer par son propriétaire |
-| `transaction-service` | 8083 | À créer par son propriétaire |
-| `scoring-service` | 8084 | À créer par son propriétaire |
-| `loan-service` | 8085 | Squelette présent |
-| `fraud-service` | 8086 | À créer par son propriétaire |
-| `notification-service` | 8087 | À créer par l'équipe |
+Requirements: Docker Desktop with a working Linux engine and Docker Compose. The complete stack, including Angular, runs in Compose. From the repository root:
 
-Le Gateway contient déjà les routes `/api/merchants/**`, `/api/wallets/**`, `/api/transactions/**`, `/api/scores/**`, `/api/loans/**`, `/api/fraud/**` et `/api/notifications/**`. Les routes vers les services absents répondront en erreur jusqu'à leur création.
-
-## Structure
-
-```text
-Backend/
-  api-gateway/  eureka-server/  config-server/  config-repo/
-  loan-service/  docker-compose.yml
-Frontend/microfin-front/
-Documentation/Diagrams/  Documentation/Presentation/
-README.md  .gitignore
-```
-
-Les autres dossiers de service seront ajoutés par leurs propriétaires selon [le guide de création](Documentation/SETUP_GUIDE.md). Les sources PlantUML, le dossier technique et la présentation restent à ajouter dès qu'ils sont disponibles.
-
-## Démarrage
-
-Prérequis : Docker Desktop avec moteur Linux, Docker Compose, Java 21 et Maven pour les builds locaux, Node.js 20.19+ ou 22.12+ ou 24+ pour Angular. Les projets Maven ciblent Java 21 et utilisent Spring Boot 3.5.16 avec Spring Cloud 2025.0.3.
-
-```bash
+```powershell
 cd Backend
-cp .env.example .env
-# Modifier tous les mots de passe de .env
+Copy-Item .env.example .env
 docker compose up --build -d
+docker compose ps
 ```
 
-Compose démarre les bases, Kafka et Keycloak, puis Config Server, Eureka, Loan Service et Gateway. Vérifier `http://localhost:8888/loan-service/default`, `http://localhost:8761` et `http://localhost:8080/actuator/health`. Les applications n'exposent pas encore de Swagger UI.
+On Linux/macOS, use `cp .env.example .env`. Change the example passwords before using a shared computer or network. To prepare the merchant demonstration, run `python tests/bootstrap_demo_merchant.py` from the repository root once Compose is healthy. Open [the dashboard](http://localhost:4200) and sign in with `demo-admin`, `demo-analyst`, or `demo-merchant`; each uses `Demo123!`. These accounts are **local demo credentials only**. Keycloak is at [localhost:8180](http://localhost:8180), the API Gateway at [localhost:8080](http://localhost:8080), Eureka at [localhost:8761](http://localhost:8761), and Config Server at [localhost:8888](http://localhost:8888).
 
-Pour le frontend :
+The Gateway requires a Keycloak JWT for `/api/**` and enforces [ADMIN, ANALYST, and MERCHANT permissions](Documentation/RBAC.md). Staff see an operational work queue; merchants see their own next step, sales, credit, updates, and account. A new merchant with a Keycloak account can create their business profile and upload KYC evidence in the portal. The web app uses authorization code with PKCE. The `microfin-test` Keycloak client uses password grant solely for automated local tests. Ports are bound to localhost; business services are reachable only inside the Compose network.
 
-```bash
-cd Frontend/microfin-front
-npm install
-npm start
+## Services
+
+| Service | Store | Main resources and actions |
+|---|---|---|
+| KYC | PostgreSQL + file volume | Merchant CRUD, KYC uploads/downloads, reviews, verification status |
+| Wallet | PostgreSQL | Wallet CRUD, status, balance, credit/debit ledger |
+| Transaction | MySQL | Payments, fraud checks, approval/retry, refunds |
+| Scoring | MongoDB | Scores, features, history, recompute, transaction event consumer |
+| Loan | PostgreSQL | Loan products, applications, decisions, disbursements, repayments |
+| Fraud | MongoDB | Checks, blacklist, alerts, risk profiles |
+| Notification | MongoDB | Notification history, preferences, read state, Kafka consumer, STOMP push |
+
+Spring Boot 3.5 / Java 21, Spring Cloud Gateway, Eureka, Config Server, OpenFeign, Resilience4j, Kafka, Keycloak, PostgreSQL, MySQL, MongoDB, and Angular 20 make up the stack. Flyway manages SQL schemas. The [technical document](Documentation/TECHNICAL.md) explains architecture, data flow, security, API coverage, and known limits. The [loan API](Documentation/LOAN_API.md) has request examples. Existing images live in `Documentation/Diagrams`; the presentation is in `Documentation/Presentation`.
+
+## Verify
+
+With Compose healthy, run from the repository root:
+
+```powershell
+.tools/python/python.exe tests/e2e_smoke.py
+.tools/python/python.exe tests/merchant_signup_smoke.py
+.tools/python/python.exe tests/rbac_smoke.py
+.tools/python/python.exe tests/upload_smoke.py
+node tests/websocket_smoke.mjs
+node tests/merchant_websocket_smoke.mjs
 ```
 
-Ouvrir `http://localhost:4200`. Le frontend est encore le squelette Angular généré par CLI.
+Use `python3` or `python` if the portable Python is unavailable. Run the merchant bootstrap script before role and upload tests. These tests create demo audit records and exercise authentication, ownership, merchant profile registration and correction, KYC files, wallets, payments, Kafka scoring, loans, refunds, fraud, notifications, and authenticated WebSocket delivery. The Angular build and component checks are `cd Frontend/microfin-front; npm ci; npm run build; npm test -- --watch=false --browsers=ChromeHeadless`. Each backend module builds with Maven (`mvn -f Backend/<service>/pom.xml test`).
 
-## Collaboration
+## Team
 
-Branches `main` (stable), `develop` (intégration) et `feature/<service>-init`. Chaque propriétaire crée son service depuis son compte GitHub et ouvre une pull request vers `develop`, relue par un autre membre. Voir [le guide](Documentation/SETUP_GUIDE.md) et [les tâches](Documentation/TASKS.md).
+| Member | Service |
+|---|---|
+| Med Dhia Eddine HOURI | KYC |
+| Elyes MILADI | Wallet |
+| Nermine MISSAOUI | Transaction |
+| Mohamed Amine TRABELSI | Scoring |
+| Bechir ZARROUKI | Loan |
+| Ayoub ZID | Fraud |
+| Whole team | Notification |
+
+See [setup guide](Documentation/SETUP_GUIDE.md) for development workflow. No deployment or public access is configured; this is a local teaching demo.

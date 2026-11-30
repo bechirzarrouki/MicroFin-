@@ -1,17 +1,16 @@
-# MicroFin+ Milestone 1 tasks
+# MicroFin+ follow-up tasks
 
-GitHub Projects cannot be created with the current CLI token because it lacks `read:project`; use this list until project access is granted.
+Core services, dashboard, Docker stack, and integration flow are implemented. The following work would be needed for a production deployment or a broader course demonstration:
 
-| Issue | Owner | Status |
+| Priority | Task | Current state |
 |---|---|---|
-| Initialize `kyc-service` | Med Dhia Eddine HOURI | To do |
-| Initialize `wallet-service` | Elyes MILADI | To do |
-| Initialize `transaction-service` | Nermine MISSAOUI | To do |
-| Initialize `scoring-service` | Mohamed Amine TRABELSI | To do |
-| Initialize `loan-service` | Bechir ZARROUKI | Done |
-| Initialize `fraud-service` | Ayoub ZID | To do |
-| Initialize `notification-service` | Whole team | To do |
-| Set up Config Server, Eureka, Gateway, Docker Compose | Bechir ZARROUKI | Done |
-| Add technical document, presentation, and PlantUML sources | Whole team | To do |
-| Review architecture and setup documentation | Whole team | To do |
-| Initialize Angular frontend | Whole team | Done |
+| High | Transactional outbox and reconciliation for wallet/payment/loan events | Kafka producers send after DB commit; no durable outbox |
+| High | Replace demo secrets and restrict Keycloak test client | Local demo credentials are imported by default |
+| Medium | Production KYC object storage, scanning and retention | Local persistent upload volume works |
+| Medium | Keycloak account creation and role assignment in product UI | Local bootstrap script and merchant self-registration of business profiles work |
+| Medium | Email sender, retry and dead-letter handling | Real-time and REST notifications work; email preference is stored only |
+| Medium | Additional Kafka producers for KYC, Wallet, Scoring, Fraud | Transaction and Loan publish; reserved topics are consumed by Notification |
+| Medium | Monitoring, backup, and deployment manifests | Local Compose stack only |
+| Low | More dashboard maintenance screens | Core workflows are available; several CRUD endpoints are API-only |
+
+For the university submission, each service owner should review their assigned code and contribute identifiable work from their own account if individual contribution evidence is required. The repository should be pushed only when the team explicitly decides to publish this local work.

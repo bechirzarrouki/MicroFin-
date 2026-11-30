@@ -1,3 +1,3 @@
-# Presentation pending
+# Presentation
 
-The project presentation was not among the files available for this setup. Add the team's presentation here when supplied.
+The team presentation is `MicroFin+ — Soutenance.pptx`. Slides 15 and 24 still name the repository `microfin-4dasi4-gbb`; the actual GitHub repository is `bechirzarrouki/MicroFin-`. Correct those slides before the defense.
